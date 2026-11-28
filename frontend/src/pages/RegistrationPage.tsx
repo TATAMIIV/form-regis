@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Layout, Typography, Form, Button, Card, Steps, Modal, Space } from 'antd';
+import { Layout, Typography, Form, Button, Card, Steps, Modal, Space, Checkbox } from 'antd';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { useRegistration } from '../hooks/useRegistration';
 import PersonalInfoStep from '../components/Form/PersonalInfoStep';
@@ -26,6 +26,8 @@ const RegistrationPage: React.FC = () => {
     handleReset,
     saveDraft
   } = useRegistration();
+
+  const spAgreement = Form.useWatch('sp_agreement', form);
 
   const steps = [
     { title: 'ข้อมูลส่วนตัว' },
@@ -103,7 +105,55 @@ const RegistrationPage: React.FC = () => {
                   </div>
 
                   <div style={{ display: currentStep === 2 ? 'block' : 'none' }}>
-                    <ReviewStep formData={formData} />
+                    <ReviewStep formData={{ ...formData, sp_agreement: spAgreement ? 1 : 0 }} />
+
+                    <Card
+                      style={{
+                        marginTop: 20,
+                        backgroundColor: '#F8FAFC',
+                        borderColor: '#CBD5E1',
+                        borderRadius: 8,
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                      }}
+                      styles={{ body: { padding: '16px' } }}
+                    >
+                      <Title level={5} style={{ margin: '0 0 10px 0', color: '#1E293B', fontWeight: 600 }}>
+                        ข้อตกลงสมัครงาน (สายงาน SP)
+                      </Title>
+                      
+                      <div
+                        style={{
+                          padding: '12px 14px',
+                          backgroundColor: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: 6,
+                          marginBottom: 14,
+                          color: '#334155',
+                          fontSize: '13.5px',
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        ข้าพเจ้ายืนยันว่าการสมัครครั้งนี้เป็นการสมัครผ่านพี่กร และ จะไม่สมัครซ้ำหรือเปลี่ยนไปสมัครกับผู้ประสานงานรายอื่นในสายงาน SP เนื่องจากเป็นกฏและจรรยาบรรณของบริษัทในการบริหารจัดการผู้สมัครงาน โดยข้าพเจ้าได้รับทราบและยอมรับเงื่อนไขดังกล่าวแล้ว
+                      </div>
+
+                      <Form.Item
+                        name="sp_agreement"
+                        valuePropName="checked"
+                        rules={[
+                          {
+                            validator: (_, value) =>
+                              value
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('กรุณาทำเครื่องหมายยินยอมข้อตกลงก่อนส่งใบสมัคร')),
+                          },
+                        ]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <Checkbox style={{ color: '#0F172A', fontWeight: 500, fontSize: '13.5px' }}>
+                          ข้าพเจ้าได้อ่าน เข้าใจ และยินยอมตามข้อตกลงข้างต้น
+                        </Checkbox>
+                      </Form.Item>
+                    </Card>
                   </div>
                 </Form>
               </>
@@ -173,7 +223,12 @@ const RegistrationPage: React.FC = () => {
                     ถัดไป
                   </Button>
                 ) : (
-                  <Button type="primary" onClick={handleSubmit} loading={loading}>
+                  <Button 
+                    type="primary" 
+                    onClick={handleSubmit} 
+                    loading={loading}
+                    disabled={!spAgreement}
+                  >
                     ยืนยันการส่งข้อมูล
                   </Button>
                 )}

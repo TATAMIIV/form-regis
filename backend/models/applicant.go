@@ -51,6 +51,9 @@ type Applicant struct {
 	Child2NameEN      string         `json:"child2_name_en"`
 	Child2DOB         string         `json:"child2_dob"`
 
+	// Agreement
+	SpAgreement       int            `json:"sp_agreement" gorm:"default:0"`
+
 	CreatedAt         time.Time      `json:"created_at"`
 	UpdatedAt         time.Time      `json:"updated_at"`
 	DeletedAt         gorm.DeletedAt `gorm:"index" json:"-"`

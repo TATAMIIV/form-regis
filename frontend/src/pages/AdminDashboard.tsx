@@ -36,6 +36,7 @@ const AdminDashboard: React.FC = () => {
   const [timeFilter, setTimeFilter] = useState<string>('all');
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs | null, dayjs.Dayjs | null] | null>(null);
   const [lineStatusFilter, setLineStatusFilter] = useState<string>('all');
+  const [spFilter, setSpFilter] = useState<string>('all');
 
   // Pagination state (10, 20, 50, 100 รายการต่อหน้า) จัดการให้เปลี่ยนจำนวนต่อหน้าได้จริง
   const [pageSize, setPageSize] = useState<number>(10);
@@ -44,7 +45,7 @@ const AdminDashboard: React.FC = () => {
   // เมื่อเงื่อนไข Filter เปลี่ยน ให้รีเซ็ตกลับหน้า 1 เสมอ
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchText, timeFilter, dateRange, lineStatusFilter]);
+  }, [searchText, timeFilter, dateRange, lineStatusFilter, spFilter]);
 
   // Edit Drawer
   const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
@@ -162,6 +163,7 @@ const AdminDashboard: React.FC = () => {
 สถานที่สอบ: ${record.exam_date_province || '-'}
 วันที่สอบ: ${record.exam_date || 'ไม่ระบุ'}
 ผู้ประสานงาน: ${record.coordinator || 'ไม่ระบุ'}
+ข้อตกลงสายงาน SP: ${record.sp_agreement === 1 ? 'ยินยอมแล้ว (ผ่านพี่กร)' : 'ยังไม่ระบุ/ไม่ยินยอม'}
 
 --- ข้อมูลทั่วไป ---
 ขนาดเครื่องแต่งกาย: เสื้อ ${record.shirt_size || ''} | กางเกง ${record.pants_size || ''} | รองเท้า ${record.shoe_size || ''}
@@ -216,6 +218,7 @@ const AdminDashboard: React.FC = () => {
       'สถานะ LINE',
       'เวลาที่ส่ง LINE',
       'ผู้ประสานงาน',
+      'ข้อตกลงสายงาน SP',
       'พาสปอร์ต',
       'ไซส์เสื้อ',
       'ไซส์กางเกง',
@@ -247,6 +250,7 @@ const AdminDashboard: React.FC = () => {
       a.line_sent_at ? 'ส่งแล้ว' : 'ยังไม่ส่ง',
       a.line_sent_at ? dayjs(a.line_sent_at).format('DD/MM/YYYY HH:mm') : '-',
       a.coordinator || '',
+      a.sp_agreement === 1 ? 'ยินยอมแล้ว (ผ่านพี่กร)' : 'ยังไม่ระบุ/ไม่ยินยอม',
       a.passport || '',
       a.shirt_size || '',
       a.pants_size || '',
@@ -348,6 +352,31 @@ const AdminDashboard: React.FC = () => {
       },
     },
     {
+      title: 'ข้อตกลง SP',
+      key: 'sp_agreement',
+      width: 120,
+      sorter: (a: ApplicantData, b: ApplicantData) => Number(b.sp_agreement === 1) - Number(a.sp_agreement === 1),
+      render: (_: any, record: ApplicantData) => {
+        const isAgreed = record.sp_agreement === 1;
+        if (isAgreed) {
+          return (
+            <Tooltip title="ยินยอมข้อตกลงสายงาน SP (สมัครผ่านพี่กร) เรียบร้อยแล้ว">
+              <Tag color="cyan" style={{ margin: 0, cursor: 'pointer' }}>
+                ยินยอมแล้ว
+              </Tag>
+            </Tooltip>
+          );
+        }
+        return (
+          <Tooltip title="ยังไม่ได้ทำเครื่องหมายยินยอมข้อตกลง">
+            <Tag color="default" style={{ margin: 0, cursor: 'pointer' }}>
+              ยังไม่ยินยอม
+            </Tag>
+          </Tooltip>
+        );
+      },
+    },
+    {
       title: 'จัดการ',
       key: 'action',
       width: 170,
@@ -431,13 +460,19 @@ const AdminDashboard: React.FC = () => {
         (applicant.last_name || '').toLowerCase().includes(searchStr) ||
         (applicant.id_card || '').toLowerCase().includes(searchStr) ||
         (applicant.phone || '').toLowerCase().includes(searchStr) ||
-        (applicant.position || '').toLowerCase().includes(searchStr);
+        (applicant.position || '').toLowerCase().includes(searchStr) ||
+        (applicant.coordinator || '').toLowerCase().includes(searchStr) ||
+        (searchStr === 'ยินยอม' && applicant.sp_agreement === 1);
 
       if (!matchSearch) return false;
 
       // 2. Line Status Filter
       if (lineStatusFilter === 'sent' && !applicant.line_sent_at) return false;
       if (lineStatusFilter === 'unsent' && applicant.line_sent_at) return false;
+
+      // 3. SP Agreement Filter
+      if (spFilter === 'agreed' && applicant.sp_agreement !== 1) return false;
+      if (spFilter === 'not_agreed' && applicant.sp_agreement === 1) return false;
 
       // 3. Time Filter
       if (timeFilter === 'all' || !applicant.created_at) return true;
@@ -467,7 +502,7 @@ const AdminDashboard: React.FC = () => {
           return true;
       }
     });
-  }, [applicants, searchText, timeFilter, dateRange, lineStatusFilter]);
+  }, [applicants, searchText, timeFilter, dateRange, lineStatusFilter, spFilter]);
 
   // 1. สถิติยอดผู้สมัคร (วันนี้ / สัปดาห์นี้ / เดือนนี้)
   const statsCounts = useMemo(() => {
@@ -861,6 +896,18 @@ const AdminDashboard: React.FC = () => {
                       size={isMobile ? 'small' : 'middle'}
                     />
 
+                    {/* ตัวกรองข้อตกลงสายงาน SP */}
+                    <Segmented
+                      options={[
+                        { label: 'SP: ทั้งหมด', value: 'all' },
+                        { label: 'ยินยอมแล้ว', value: 'agreed' },
+                        { label: 'ยังไม่ยินยอม', value: 'not_agreed' },
+                      ]}
+                      value={spFilter}
+                      onChange={(val) => setSpFilter(val as string)}
+                      size={isMobile ? 'small' : 'middle'}
+                    />
+
                     {/* ตัวกรองช่วงเวลา */}
                     <Segmented
                       options={[
@@ -895,7 +942,7 @@ const AdminDashboard: React.FC = () => {
                   dataSource={filteredApplicants} 
                   rowKey="id_card" 
                   loading={loading}
-                  scroll={{ x: 1050 }}
+                  scroll={{ x: 1180 }}
                   pagination={{ 
                     current: currentPage,
                     pageSize: pageSize,
@@ -922,6 +969,7 @@ const AdminDashboard: React.FC = () => {
                       .map((record) => {
                         const isSent = !!record.line_sent_at;
                         const sentTime = isSent ? new Date(record.line_sent_at!).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+                        const isAgreed = record.sp_agreement === 1;
                         return (
                           <Card 
                             key={record.id_card}
@@ -933,16 +981,28 @@ const AdminDashboard: React.FC = () => {
                                 <Typography.Text strong style={{ fontSize: 16 }}>{record.first_name} {record.last_name}</Typography.Text>
                                 <div style={{ fontSize: 13, color: '#666' }}>เลขบัตร: {record.id_card}</div>
                               </div>
-                              <span style={{ 
-                                fontSize: 12, 
-                                padding: '2px 8px', 
-                                borderRadius: 12, 
-                                background: isSent ? '#F6FFED' : '#FFF7E6',
-                                color: isSent ? '#52C41A' : '#FA8C16',
-                                border: `1px solid ${isSent ? '#B7EB8F' : '#FFD591'}` 
-                              }}>
-                                {isSent ? `ส่งแล้ว (${sentTime})` : 'ยังไม่ส่ง LINE'}
-                              </span>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                                <span style={{ 
+                                  fontSize: 11, 
+                                  padding: '2px 8px', 
+                                  borderRadius: 12, 
+                                  background: isSent ? '#F6FFED' : '#FFF7E6',
+                                  color: isSent ? '#52C41A' : '#FA8C16',
+                                  border: `1px solid ${isSent ? '#B7EB8F' : '#FFD591'}` 
+                                }}>
+                                  {isSent ? `ส่งแล้ว (${sentTime})` : 'ยังไม่ส่ง LINE'}
+                                </span>
+                                <span style={{
+                                  fontSize: 11,
+                                  padding: '2px 8px',
+                                  borderRadius: 12,
+                                  background: isAgreed ? '#E6FFFB' : '#F5F5F5',
+                                  color: isAgreed ? '#13C2C2' : '#8C8C8C',
+                                  border: `1px solid ${isAgreed ? '#87E8DE' : '#D9D9D9'}`
+                                }}>
+                                  {isAgreed ? 'SP: ยินยอมแล้ว' : 'SP: ยังไม่ยินยอม'}
+                                </span>
+                              </div>
                             </div>
 
                             <div style={{ fontSize: 13, color: '#444', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -951,6 +1011,7 @@ const AdminDashboard: React.FC = () => {
                               <div>💼 <strong>ตำแหน่ง:</strong> {record.position || '-'}</div>
                               <div>📍 <strong>สถานที่สอบ:</strong> {record.exam_date_province || '-'}</div>
                               <div>📅 <strong>วันที่สอบ:</strong> {record.exam_date || '-'}</div>
+                              <div>🤝 <strong>ข้อตกลง SP:</strong> {isAgreed ? <Tag color="cyan" style={{ margin: 0 }}>ยินยอมแล้ว (ผ่านพี่กร)</Tag> : <Tag color="default" style={{ margin: 0 }}>ยังไม่ยินยอม</Tag>}</div>
                             </div>
 
                             <div style={{ display: 'flex', gap: 8, borderTop: '1px solid #f0f0f0', paddingTop: 8 }}>

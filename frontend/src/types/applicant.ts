@@ -1,4 +1,5 @@
 export interface ApplicantData {
+  sp_agreement?: number | boolean;
   [key: string]: any;
 }
 

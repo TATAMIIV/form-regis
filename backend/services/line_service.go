@@ -59,7 +59,8 @@ func SendLineNotification(applicant *models.Applicant) error {
 			"ตำแหน่งที่สมัคร (รอง): %s\n"+
 			"สถานที่สอบ: %s\n"+
 			"วันที่สอบ: %s\n"+
-			"ผู้ประสานงาน: %s\n\n"+
+			"ผู้ประสานงาน: %s\n"+
+			"ข้อตกลงสายงาน SP: %s\n\n"+
 			"--- ข้อมูลทั่วไป ---\n"+
 			"ขนาดเครื่องแต่งกาย: เสื้อ %s | กางเกง %s | รองเท้า %s\n"+
 			"ความพร้อมทางการเงิน: %s\n"+
@@ -87,6 +88,7 @@ func SendLineNotification(applicant *models.Applicant) error {
 		// ถ้าวันที่สอบว่าง ให้ใส่เป็นเครื่องหมายขีด (-) ป้องกันข้อความแหว่ง
 		func() string { if applicant.ExamDate == "" { return "-" }; return applicant.ExamDate }(),
 		func() string { if applicant.Coordinator == "" { return "-" }; return applicant.Coordinator }(),
+		func() string { if applicant.SpAgreement == 1 { return "ยินยอมแล้ว (ผ่านพี่กร)" }; return "ยังไม่ระบุ/ไม่ยินยอม" }(),
 		func() string { if applicant.ShirtSize == "" { return "-" }; return applicant.ShirtSize }(),
 		func() string { if applicant.PantsSize == "" { return "-" }; return applicant.PantsSize }(),
 		func() string { if applicant.ShoeSize == "" { return "-" }; return applicant.ShoeSize }(),

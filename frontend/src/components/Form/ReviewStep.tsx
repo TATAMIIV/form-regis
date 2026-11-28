@@ -1,5 +1,5 @@
 import React from 'react';
-import { Descriptions } from 'antd';
+import { Descriptions, Tag } from 'antd';
 import type { ApplicantData } from '../../types/applicant';
 
 interface Props {
@@ -12,6 +12,13 @@ const ReviewStep: React.FC<Props> = ({ formData }) => (
     <Descriptions.Item label="เลขบัตรปชช.">{formData.id_card || '-'}</Descriptions.Item>
     <Descriptions.Item label="Passport">{formData.passport || '-'}</Descriptions.Item>
     <Descriptions.Item label="สาย/ผู้ดูแล">{formData.coordinator || '-'}</Descriptions.Item>
+    <Descriptions.Item label="ข้อตกลงสายงาน SP">
+      {formData.sp_agreement === 1 || formData.sp_agreement === true ? (
+        <Tag color="green">ยินยอมแล้ว (ผ่านพี่กร)</Tag>
+      ) : (
+        <Tag color="default">ยังไม่ยินยอม/ไม่ระบุ</Tag>
+      )}
+    </Descriptions.Item>
     <Descriptions.Item label="ตำแหน่งหลัก">{formData.position || '-'}</Descriptions.Item>
     <Descriptions.Item label="ตำแหน่งรอง">{formData.position2 || '-'}</Descriptions.Item>
     <Descriptions.Item label="เบอร์โทร">{formData.phone || '-'}</Descriptions.Item>

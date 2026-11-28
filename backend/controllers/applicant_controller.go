@@ -51,6 +51,13 @@ func SaveApplicant(c *fiber.Ctx) error {
 		})
 	}
 
+	// Validation for SP Agreement (must agree for new applications or if not agreed)
+	if applicant.ID == 0 && applicant.SpAgreement != 1 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "กรุณายินยอมข้อตกลงสมัครงาน (สายงาน SP) ก่อนส่งใบสมัคร",
+		})
+	}
+
 	if err := services.SaveApplicant(applicant); err != nil {
 		log.Printf("Internal error in SaveApplicant: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

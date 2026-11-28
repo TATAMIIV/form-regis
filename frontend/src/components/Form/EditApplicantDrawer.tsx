@@ -114,6 +114,18 @@ const EditApplicantDrawer: React.FC<EditApplicantDrawerProps> = ({ open, onClose
         </Row>
         <Row gutter={16}>
           <Col span={12}>
+            <Form.Item name="sp_agreement" label="ข้อตกลงสายงาน SP">
+              <Select
+                options={[
+                  { label: 'ยินยอมแล้ว (ผ่านพี่กร)', value: 1 },
+                  { label: 'ยังไม่ยินยอม / ไม่ระบุ', value: 0 },
+                ]}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={16}>
+          <Col span={12}>
             <Form.Item name="exam_date_province" label="สถานที่สอบ">
               <Select
                 showSearch

@@ -114,9 +114,23 @@ export const useRegistration = () => {
   };
 
   const handleSubmit = async () => {
+    try {
+      await form.validateFields(['sp_agreement']);
+    } catch {
+      message.error('กรุณายินยอมข้อตกลงสมัครงาน (สายงาน SP) ก่อนส่งใบสมัคร');
+      return;
+    }
+
+    const isAgreed = form.getFieldValue('sp_agreement');
+    if (!isAgreed) {
+      message.error('กรุณายินยอมข้อตกลงสมัครงาน (สายงาน SP) ก่อนส่งใบสมัคร');
+      return;
+    }
+
     setLoading(true);
     try {
       const finalData = { ...formData, ...form.getFieldsValue(true) };
+      finalData.sp_agreement = 1;
 
       if (finalData.has_driving_license === 'มี') {
         finalData.driving_license = `มี (${finalData.driving_license_years || '0'} ปี)`;
